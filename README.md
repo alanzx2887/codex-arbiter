@@ -18,9 +18,80 @@ codex plugin add codex-arbiter@codex-arbiter
 1. 在终端运行 `codex`。看到 **Hooks need review** 时选 **Review hooks**。如果已进入聊天，输入 `/hooks` 回车，也能打开同一列表。
 2. 用方向键选 **SessionStart**，按回车进入详情。核对来源是 `Plugin - codex-arbiter@codex-arbiter`，命令运行 [session_anchor.py](hooks/session_anchor.py)。它在会话开始或恢复时提供提示。核对后在**详情页**按 `t`，看到 **Trusted**，按 `Esc` 返回列表。
 3. 选 **Stop**，按回车。核对相同的插件来源，命令运行 [stop_guard.py](hooks/stop_guard.py)。它在本轮结束前检查答复。也在**详情页**按 `t`，确认显示 **Trusted**。
-4. 回到列表，确认两项各有一个已启用的 hook（本版 CLI 的 **Active** 列）。新开一个 Codex 聊天，`SessionStart` 就能在新会话启动时运行，`Stop` 会在一轮回复结束前运行。
+4. 回到列表，确认两项各有一个已启用的 hook（本版 CLI 的 **Active** 列）。使用下节所列的 Windows CLI 时，再完成一次复核。之后新开一个 Codex 聊天，让 `SessionStart` 在会话启动时生效。
 
 桌面版也可以从聊天输入框附近的 **Review hooks** 或 **Settings → Hooks** 进入，按上面的来源和脚本名逐项审阅。以后若 Codex 提示插件内容有变，再审阅并批准当前版本。[Codex 官方 hook 指南](https://learn.chatgpt.com/docs/hooks#review-and-trust-hooks)
+
+**Windows CLI 0.174.0-alpha.17 的复核。** 这版 CLI 有时在详情页显示 `Trusted`，却只保存了命令哈希。新进程还会检查插件内容哈希，因而仍可能跳过两个 hook。使用这个版本时，完成上面四步后，再运行下方的 PowerShell 复核。它会显示两个脚本的来源、命令和 Codex 计算的完整哈希，只在需要补充批准时询问你。最后一行显示 `SessionStart and Stop are trusted in a fresh Codex process.` 即为成功。
+
+<details>
+<summary>展开 PowerShell 复核命令（在终端中整段粘贴）</summary>
+
+这段命令通过 Codex 自带的 app-server 查看和保存信任状态。若提示输入 `TRUST`，先核对显示的两条命令分别运行上面的 `session_anchor.py` 和 `stop_guard.py`，再输入确认。已经受信任时只做检查。
+
+```powershell
+$review = @'
+import json, re, shutil, subprocess
+from pathlib import Path
+
+plugin = "codex-arbiter@codex-arbiter"
+events = {"session_start": "session_anchor.py", "stop": "stop_guard.py"}
+keys = {f"{plugin}:hooks/codex.json:{event}:0:0": script for event, script in events.items()}
+
+def rpc(process, method, params, seq):
+    process.stdin.write(json.dumps({"id": seq, "method": method, "params": params}) + "\n")
+    process.stdin.flush()
+    for line in process.stdout:
+        message = json.loads(line)
+        if message.get("id") == seq and "method" not in message:
+            if "error" in message:
+                raise SystemExit(str(message["error"]))
+            return message["result"]
+    raise SystemExit("Codex closed before replying")
+
+def review(verify_only):
+    with subprocess.Popen([shutil.which("codex") or "codex", "app-server", "--stdio"], stdin=subprocess.PIPE,
+                          stdout=subprocess.PIPE, text=True, encoding="utf-8") as process:
+        rpc(process, "initialize", {"clientInfo": {"name": "arbiter_review", "version": "1"},
+                                    "capabilities": {"experimentalApi": True}}, 1)
+        process.stdin.write('{"method":"initialized"}\n')
+        rows = rpc(process, "hooks/list", {"cwds": [str(Path.cwd())]}, 2)["data"]
+        hooks = [h for row in rows for h in row["hooks"] if h["key"] in keys]
+        if len(hooks) != 2 or {h["key"] for h in hooks} != set(keys):
+            raise SystemExit("Expected exactly the two Codex Arbiter hooks")
+        edits = []
+        for h in hooks:
+            key, digest = h["key"], h["currentHash"]
+            if (h["pluginId"] != plugin or h["source"] != "plugin" or not h["enabled"]
+                or h["handlerType"] != "command" or keys[key] not in h["command"]
+                or not re.fullmatch(r"sha256:[0-9a-f]{64}/sha256:[0-9a-f]{64}", digest)):
+                raise SystemExit("Unexpected hook source, command, or hash")
+            print(h["eventName"], h["trustStatus"], h["sourcePath"], h["command"], digest, sep="\n  ")
+            if h["trustStatus"] != "trusted":
+                edits.append({"keyPath": f'hooks.state."{key}".trusted_hash',
+                              "value": digest, "mergeStrategy": "upsert"})
+        if edits:
+            if verify_only:
+                raise SystemExit("Trust did not persist")
+            if input("Trust the reviewed hooks above? Type TRUST to confirm: ").strip() != "TRUST":
+                raise SystemExit("Cancelled")
+            rpc(process, "config/batchWrite", {"edits": edits, "reloadUserConfig": True}, 3)
+        process.stdin.close()
+
+review(False)
+review(True)
+print("SessionStart and Stop are trusted in a fresh Codex process.")
+'@
+$reviewFile = New-TemporaryFile
+try {
+    [IO.File]::WriteAllText($reviewFile.FullName, $review)
+    python -B $reviewFile.FullName
+} finally {
+    Remove-Item -LiteralPath $reviewFile.FullName
+}
+```
+
+</details>
 
 ## 平时怎么用
 
