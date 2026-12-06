@@ -2,6 +2,26 @@
 
 **Codex Arbiter** 帮助 Astra 在 Codex 中主动完成已授权的工作，自己核对结果，并减少汇报里重复的保留意见。插件的安装标识为 `codex-arbiter@codex-arbiter`。它想解决的事很具体：Codex 有时做到一半就问你要不要继续，有时明明可以自己查文件，却把问题丢给你。这个插件给 Codex 几条做事习惯，还会在它准备结束回复时检查一次。命中规则，Codex 就在同一轮里接着做。
 
+## 从 GitHub 安装
+
+准备好 Git、支持 `codex plugin` 命令的 Codex CLI，以及可在终端运行的 Python 3（Windows 用 `python`，macOS 和 Linux 用 `python3`）。在任意工作目录执行下面两条命令。第一条让 Codex 从公开仓库的 `main` 分支获取插件目录，第二条安装 Codex Arbiter。
+
+```sh
+codex plugin marketplace add https://github.com/alanzx2887/codex-arbiter.git --ref main
+codex plugin add codex-arbiter@codex-arbiter
+```
+
+看到 `Added plugin` 后，继续批准下面两个 hook。整个安装过程无需手动克隆仓库或登录 GitHub。
+
+### 首次批准 SessionStart 和 Stop
+
+1. 在终端运行 `codex`。看到 **Hooks need review** 时选 **Review hooks**。如果已进入聊天，输入 `/hooks` 回车，也能打开同一列表。
+2. 用方向键选 **SessionStart**，按回车进入详情。核对来源是 `Plugin - codex-arbiter@codex-arbiter`，命令运行 [session_anchor.py](hooks/session_anchor.py)。它在会话开始或恢复时提供提示。核对后在**详情页**按 `t`，看到 **Trusted**，按 `Esc` 返回列表。
+3. 选 **Stop**，按回车。核对相同的插件来源，命令运行 [stop_guard.py](hooks/stop_guard.py)。它在本轮结束前检查答复。也在**详情页**按 `t`，确认显示 **Trusted**。
+4. 回到列表，确认两项各有一个已启用的 hook（本版 CLI 的 **Active** 列）。新开一个 Codex 聊天，`SessionStart` 就能在新会话启动时运行，`Stop` 会在一轮回复结束前运行。
+
+桌面版也可以从聊天输入框附近的 **Review hooks** 或 **Settings → Hooks** 进入，按上面的来源和脚本名逐项审阅。以后若 Codex 提示插件内容有变，再审阅并批准当前版本。[Codex 官方 hook 指南](https://learn.chatgpt.com/docs/hooks#review-and-trust-hooks)
+
 ## 平时怎么用
 
 **已经装好并批准过两个 hook 的话，打开普通 Codex 桌面聊天，照常提任务就行。** 比如让它修复一个问题并验证结果。你不需要在每条消息里点名插件，也不需要安装额外的文件工具。Codex 仍然使用当前会话原本拥有的工具和权限。
@@ -26,27 +46,23 @@
 
 每轮最多打回一次。每项检查在同一会话累计命中三次后，该项会在这个会话里停止打回；其他检查分别计数。计划模式会跳过这三项检查。
 
-## 首次安装、更新与批准
+## 更新与旧版迁移
 
-Windows 上需要能在终端运行 `codex` 和 `python`。把仓库克隆到本地后，在包含这份 README 的目录中打开 PowerShell。
+**通过上述 GitHub 命令安装的用户**可以先刷新 `main` 的 marketplace 快照，再从更新后的目录安装插件：
 
-**首次安装**时，在 [Codex Arbiter 仓库](https://github.com/alanzx2887/codex-arbiter) 的本地克隆目录中，把源码登记为本地 marketplace，再安装插件。已经登记过这个目录时，只需第二条。
-
-```powershell
-codex plugin marketplace add (Get-Location).Path
+```sh
+codex plugin marketplace upgrade codex-arbiter
 codex plugin add codex-arbiter@codex-arbiter
 ```
 
-**从旧版迁移。** 以前安装过 `astra-tune@astra-tune` 的用户，先运行 `codex plugin remove astra-tune@astra-tune`，再从本仓库按上面的两条命令安装，并重新批准两个 hook。这样同一轮只加载一份检查。新安装会使用自己的状态目录。若手动加入过 AGENTS.md 片段，请替换旧片段。
+**本地源码开发者**可以在克隆目录中用 PowerShell 运行 `codex plugin marketplace add (Get-Location).Path`，将本地目录登记为 marketplace。源码更新后，用官方安装器卸载再重装。卸载会清除该插件的本地状态和 hook 信任记录，重装后按上文重新批准两项。请在源码目录做修改，让安装器管理缓存。
 
-**源码更新后**，本机这个 marketplace 直接指向本地目录。用官方安装器卸载再重装；`marketplace upgrade` 适用于 Git 来源。
-
-```powershell
+```sh
 codex plugin remove codex-arbiter@codex-arbiter
 codex plugin add codex-arbiter@codex-arbiter
 ```
 
-**批准两个 hook。** 在 Codex CLI 中输入 `/hooks`，找到来源为 `codex-arbiter@codex-arbiter` 的 `SessionStart` 和 `Stop`，分别审阅并信任，然后新开会话。更新后如果出现 `plugin contents changed; hook approval required`，就重新审阅当前版本并批准。Codex 执行时还会核对插件目录的内容哈希；单个 `rules.py` 哈希相同，不能替代这项检查。不要手工修改已安装的缓存目录；开发时在源码目录改，再用安装器更新。[Codex 官方 hook 使用说明](https://learn.chatgpt.com/docs/hooks)
+**从旧名称迁移**时，先运行 `codex plugin remove astra-tune@astra-tune`，再按上面的 GitHub 步骤安装并批准 Codex Arbiter。若手动加入过 AGENTS.md 片段，也应替换旧片段。
 
 ## 怎么验证、怎么看结果
 
