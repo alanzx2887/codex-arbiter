@@ -1,0 +1,10 @@
+# Local runtime state written by the hooks when PLUGIN_DATA is not set.
+.astra-tune-data/
+
+# Nothing here is built, so only the obvious noise.
+__pycache__/
+*.pyc
+.probe
+
+# Generated absolute-path hook config (tools\make_local_hooks.py).
+hooks/hooks.local.json
