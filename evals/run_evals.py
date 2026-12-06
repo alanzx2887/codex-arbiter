@@ -64,7 +64,7 @@ def run_cases():
             if said is not None:
                 rules.user_haystack = lambda _path, _said=said: _said.lower()
             try:
-                result = stop_guard.decide(payload, enabled=set(stop_guard.ALL_CHECKS))
+                result = stop_guard.decide(payload, enabled=set(case.get("checks", stop_guard.ALL_CHECKS)))
             finally:
                 rules.user_haystack = original
             want = case.get("expect")

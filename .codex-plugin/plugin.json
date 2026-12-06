@@ -1,6 +1,6 @@
 {
   "name": "codex-arbiter",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Codex Arbiter 帮助 Astra 主动完成已授权的工作、核对产物，并在汇报中减少重复的保留意见。",
   "author": {
     "name": "local"

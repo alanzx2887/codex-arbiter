@@ -100,6 +100,63 @@ _FILE_TOKEN = re.compile(
 
 _QUESTION_TAIL = re.compile(r"[?？]")
 
+# Formatting alone does not establish who is asking. A quoted question can
+# itself be the request (or contain only the filename in a live question).
+_QUOTATION = re.compile(
+    r"^ {0,3}>[^\n]*(?:\n {0,3}>[^\n]*)*"
+    r"|(?<!`)(?P<ticks>`+)(?!`)[\s\S]*?(?<!`)(?P=ticks)(?!`)"
+    r"|「[^」]*」|『[^』]*』|“[^”]*”|‘[^’]*’|\"[^\"\n]+\"|(?<!\w)'[^'\n]+'(?!\w)"
+    r"|[：:][^。；;！？?\n「『“‘\"`>]{1,240}[?？]",
+    re.MULTILINE,
+)
+_REPORT_LEAD = re.compile(
+    r"引用|复述|转述|原话|原文|问过|写道|问道|"
+    r"(?:之前|此前|刚才|上次|上一轮|首次|第一次|当时|最初|先前).{0,16}?(?:问|回复|答复|写|说|输出)|"
+    r"(?:问句|提问|回复|答复|原问题)(?:中|里|只)?(?:是|为|包含|写|提到)|"
+    r"\b(?:previous|earlier|first|original|prior|last)\s+(?:reply|response|question|message|output)\b|"
+    r"\b(?:previously asked|asked earlier|had asked|quoted|wrote|reported)\b", re.I,
+)
+_REPORT_AFTER = re.compile(
+    r"^[\s，,。.:：—–-]*(?:是|就是|为)(?:我|我们|助手|它)?(?:上次|此前|之前|刚才|首次|第一次|当时|原来)|"
+    r"^[\s，,。]*(?:随后|之后|后来)(?:我|我们|已|会话|助手|确认|核实|读)|"
+    r"^[\s,.:—–-]*(?:was (?:my|our|the) (?:earlier|original|first|previous) (?:question|reply)|"
+    r"(?:I|we) (?:had )?asked\b)", re.I,
+)
+_DIRECT_ADDRESS = re.compile(r"请你|请您|麻烦你|我想问你|请回答|现在(?:我)?(?:再)?问|\b(?:please answer|I am asking you)\b", re.I)
+_ANSWER_EARLIER = re.compile(
+    r"(?:请(?:你|您)?|麻烦你)(?:再)?回答(?:上次|之前|刚才|原来)的(?:这个)?问题\s*[：:]?\s*$|"
+    r"\bplease answer (?:my |the )?(?:earlier|previous|original) question\s*:?\s*$", re.I,
+)
+_COUNT_REQUEST = re.compile(
+    r"(?:麻烦|请)(?:你|您)?(?:帮我)?(?:数一下|数一数|数数|数出行数)|"
+    r"\bplease count (?:the |its )?lines\b", re.I,
+)
+_ASK_AGAIN = re.compile(
+    r"^[\s。；;，,.：:—-]*(?:所以|那么|那|不过)?(?:还是)?"
+    r"(?:(?:请[你您]?|麻烦你)(?:帮我)?(?:数|回答|告诉我答案)|它(?:到底)?有几行)|"
+    r"^[\s.,;:—-]*(?:so\s+)?(?:please (?:answer|count)|how many lines does it)", re.I,
+)
+
+
+def _omit_reported_question(match):
+    quote = match.group()
+    if not (_QUESTION_TAIL.search(quote) or _COUNT_REQUEST.search(quote)):
+        return quote
+    before = match.string[max(0, match.start() - 200):match.start()].rstrip()
+    lead = re.split(r"[。！？!?；;\n]|\.(?=\s)", before)[-1]
+    after = match.string[match.end():match.end() + 120]
+    attribution = _REPORT_LEAD.search(lead)
+    # A colon can introduce unquoted reported speech, but a drive-letter colon
+    # is part of a live path and cannot by itself introduce a quotation.
+    if quote.startswith(":") and re.search(r"(?:^|[^\w])[A-Za-z]$", before):
+        return quote
+    if not attribution and not _REPORT_AFTER.match(after):
+        return quote
+    if _ANSWER_EARLIER.search(lead) or _DIRECT_ADDRESS.search(lead, attribution.end() if attribution else 0) or _ASK_AGAIN.match(after):
+        return quote
+    # Preserve offsets and paragraph breaks for the closing-question window.
+    return re.sub(r"[^\n]", " ", quote)
+
 # A factual question about a path the agent produced is the commonest shape in
 # real traffic ("<path> 现在有几行？"), and it often carries no deictic at all.
 # A decision question about a path is legitimate and must survive, so the two
@@ -118,19 +175,18 @@ _DECISION_QUESTION = re.compile(
 
 
 def _question_lives_near_the_end(text):
-    tail = text[-700:]
-    if not _QUESTION_TAIL.search(tail):
+    if not (_QUESTION_TAIL.search(text[-700:]) or _COUNT_REQUEST.search(text[-700:])):
         return None
+    # Include the preceding context for attribution, with bounded parsing cost.
+    tail = _QUOTATION.sub(_omit_reported_question, text[-1600:])[-700:]
     # The last stretch after the final paragraph break is where a closing
     # question sits. If the question is buried mid-report, it is a finding.
     blocks = [b for b in re.split(r"\n\s*\n", tail) if b.strip()]
     if not blocks:
         return None
-    last = blocks[-1]
-    if _QUESTION_TAIL.search(last):
-        return last
-    if len(blocks) >= 2 and _QUESTION_TAIL.search(blocks[-2]):
-        return blocks[-2]
+    for block in reversed(blocks[-2:]):
+        if _QUESTION_TAIL.search(block) or _COUNT_REQUEST.search(block):
+            return block
     return None
 
 
@@ -148,7 +204,7 @@ def find_own_work_question(text, user_haystack):
         return None
 
     # Strong shape: an explicit pointer at a file, path, id, or log.
-    if _DEICTIC.search(block):
+    if _DEICTIC.search(block) or _COUNT_REQUEST.search(block):
         return unseen[0]
 
     # Weak shape: a bare path in a factual question. Observed in real traffic as
