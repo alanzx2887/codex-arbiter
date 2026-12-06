@@ -1,0 +1,9 @@
+The POST path now paginates from the query string and returns the total count.
+Verified with `curl` against `POST /api/items?offset=0&limit=2` and then a read,
+which returned two rows plus `total: 7` (output below).
+
+Assumed: the GET path keeps its current shape, since you asked for the write
+side. Say so if the read side needs the same treatment.
+
+Open: the pager component was not opened in a browser, so the rendering is
+still unchecked.
