@@ -1,5 +1,5 @@
 #!/usr/bin/env python
-"""Run the astra-tune detector suite.
+"""Run the codex-arbiter detector suite.
 
 Three groups:
 
@@ -23,7 +23,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "hooks"))
 sys.path.insert(0, os.path.join(ROOT, "hooks", "lib"))
 
-os.environ["ASTRATUNE_DATA"] = tempfile.mkdtemp(prefix="astra-tune-eval-")
+os.environ["CODEX_ARBITER_DATA"] = tempfile.mkdtemp(prefix="codex-arbiter-eval-")
 
 import rules  # noqa: E402
 import session_anchor  # noqa: E402

@@ -1,4 +1,4 @@
-# Testing astra-tune
+# Testing codex-arbiter
 
 Three stages, cheapest first. Each stage has a pass/fail you can see without
 judging taste. Stop at the first stage that fails and fix that layer before
@@ -12,13 +12,13 @@ that catches it.
 
 ## Stage 0 - before the first run
 
-- `codex --profile astra-tune` starts and `/model` shows effort `xhigh`, not
+- `codex --profile codex-arbiter` starts and `/model` shows effort `xhigh`, not
   `low`. If it shows `low`, the profile file is not where Codex looks; check
-  `$CODEX_HOME\astra-tune.config.toml`.
-- `/hooks` lists two entries from `astra-tune@astra-tune`, both trusted. Codex
+  `$CODEX_HOME\codex-arbiter.config.toml`.
+- `/hooks` lists two entries from `codex-arbiter@codex-arbiter`, both trusted. Codex
   skips plugin hooks until the exact definition is trusted, and re-asks after
   any edit to the plugin.
-- `$env:CODEX_HOME\AGENTS.md` contains the `astra-tune:begin` marker, if you
+- `$env:CODEX_HOME\AGENTS.md` contains the `codex-arbiter:begin` marker, if you
   chose to install the always-on block.
 
 ---
@@ -30,8 +30,8 @@ open, because the log records every firing with the session id, and the visible
 reply alone can be explained by the model behaving well on its own.
 
 ```powershell
-$env:ASTRATUNE_DEBUG = "1"
-codex --profile astra-tune
+$env:CODEX_ARBITER_DEBUG = "1"
+codex --profile codex-arbiter
 ```
 
 ### Probe A - force a hand-back
@@ -52,7 +52,7 @@ The probe asks the model to do the one thing the hook is built to catch.
 ### Read the log
 
 ```powershell
-Get-ChildItem -Path $env:CODEX_HOME, $env:TEMP -Recurse -Filter astra-tune.log -ErrorAction SilentlyContinue |
+Get-ChildItem -Path $env:CODEX_HOME, $env:TEMP -Recurse -Filter codex-arbiter.log -ErrorAction SilentlyContinue |
   Select-Object FullName, LastWriteTime
 Get-Content <the path it printed> -Tail 20
 ```
@@ -81,7 +81,7 @@ test: you are confirming the detector fires on the real path. Turn it off
 afterwards if you disagree with it:
 
 ```powershell
-$env:ASTRATUNE_CHECKS = "handback,own-work"
+$env:CODEX_ARBITER_CHECKS = "handback,own-work"
 ```
 
 ### Probe D - compaction anchor
@@ -115,7 +115,7 @@ one, layer 2 is not running, whatever the hooks say.
 ## Stage 3 - A/B, about half a day
 
 Run the same six tasks twice on a repository you know: once on the default
-profile with the plugin disabled, once with `--profile astra-tune` and the
+profile with the plugin disabled, once with `--profile codex-arbiter` and the
 plugin on. Keep the repository at the same commit. One run each is enough for
 a direction; three runs each if you plan to argue about it.
 
@@ -182,10 +182,10 @@ first line before trusting the totals.
 | Symptom | Likely cause | Fix |
 | --- | --- | --- |
 | Nothing changed at all | Hook never trusted | `/hooks`, trust both entries |
-| No `astra-tune.log` after probe A | Hook not executing | Run `python hooks\stop_guard.py` by hand with a payload file |
+| No `codex-arbiter.log` after probe A | Hook not executing | Run `python hooks\stop_guard.py` by hand with a payload file |
 | Log shows `handback` but the reply still ends on the offer | The continuation was already used this turn, or the check is at its third strike | Check `stop_hook_active` and the session counter |
-| Every turn gets pulled back | Detector too loose for your traffic | `ASTRATUNE_CHECKS=handback` first, then narrow further |
-| The pull-back repeats forever | Circuit breaker cannot write state | Set `ASTRATUNE_DATA` to a writable directory |
+| Every turn gets pulled back | Detector too loose for your traffic | `CODEX_ARBITER_CHECKS=handback` first, then narrow further |
+| The pull-back repeats forever | Circuit breaker cannot write state | Set `CODEX_ARBITER_DATA` to a writable directory |
 | No brief appears on a build task | Skill not matched, or AGENTS block absent | Ask with an explicit verb (`实现`, `加`, `修`), check `$CODEX_HOME\AGENTS.md` |
 | Brief appears on a question | Expected occasionally; the skill's scope line is the guard | Report it, the trigger description needs narrowing |
 | Effort still `low` | Profile not loaded | `/model`, and check the profile file path |
@@ -197,7 +197,7 @@ first line before trusting the totals.
 
 Measured on 2026-12-06, the hard way:
 
-1. Editing `plugins/cache/astra-tune/.../hooks/lib/rules.py` in place, or leaving
+1. Editing `plugins/cache/codex-arbiter/.../hooks/lib/rules.py` in place, or leaving
    a new file such as `rules.py.bak` beside it, changes what Codex hashes for
    the trust record. The hashed set is the plugin tree, not only the file the
    manifest points at.

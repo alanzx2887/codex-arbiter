@@ -1,12 +1,12 @@
-# 收尾 · Follow Through
+# Codex Arbiter
 
-**收尾**是一个本地 Codex 插件，安装标识为 `astra-tune@astra-tune`。它想解决的事很具体：Codex 有时做到一半就问你要不要继续，有时明明可以自己查文件，却把问题丢给你。这个插件给 Codex 几条做事习惯，还会在它准备结束回复时检查一次。命中规则，Codex 就在同一轮里接着做。
+**Codex Arbiter** 帮助 Astra 在 Codex 中主动完成已授权的工作，自己核对结果，并减少汇报里重复的保留意见。插件的安装标识为 `codex-arbiter@codex-arbiter`。它想解决的事很具体：Codex 有时做到一半就问你要不要继续，有时明明可以自己查文件，却把问题丢给你。这个插件给 Codex 几条做事习惯，还会在它准备结束回复时检查一次。命中规则，Codex 就在同一轮里接着做。
 
 ## 平时怎么用
 
 **已经装好并批准过两个 hook 的话，打开普通 Codex 桌面聊天，照常提任务就行。** 比如让它修复一个问题并验证结果。你不需要在每条消息里点名插件，也不需要安装额外的文件工具。Codex 仍然使用当前会话原本拥有的工具和权限。
 
-本机已用普通桌面会话实测：Codex 用 PowerShell 新建了一个自己命名的三行日志，写完就用完整路径问用户行数。插件把回复打回；同一会话随后用 `Get-Content` 读取文件，回答“3 行”。该会话的 `counts["own-work"]` 记为 `1`。
+更名前的版本已用普通桌面会话实测：Codex 用 PowerShell 新建了一个自己命名的三行日志，写完就用完整路径问用户行数。插件把回复打回；同一会话随后用 `Get-Content` 读取文件，回答“3 行”。该会话的 `counts["own-work"]` 记为 `1`。
 
 ## 它是怎么工作的
 
@@ -30,35 +30,39 @@
 
 Windows 上需要能在终端运行 `codex` 和 `python`。把仓库克隆到本地后，在包含这份 README 的目录中打开 PowerShell。
 
-**首次安装**时，把源码目录登记为本地 marketplace，再安装插件。已经登记过这个目录时，只需第二条。
+**首次安装**时，在 [Codex Arbiter 仓库](https://github.com/alanzx2887/codex-arbiter) 的本地克隆目录中，把源码登记为本地 marketplace，再安装插件。已经登记过这个目录时，只需第二条。
 
 ```powershell
 codex plugin marketplace add (Get-Location).Path
-codex plugin add astra-tune@astra-tune
+codex plugin add codex-arbiter@codex-arbiter
 ```
+
+**从旧版迁移。** 以前安装过 `astra-tune@astra-tune` 的用户，先运行 `codex plugin remove astra-tune@astra-tune`，再从本仓库按上面的两条命令安装，并重新批准两个 hook。这样同一轮只加载一份检查。新安装会使用自己的状态目录。若手动加入过 AGENTS.md 片段，请替换旧片段。
 
 **源码更新后**，本机这个 marketplace 直接指向本地目录。用官方安装器卸载再重装；`marketplace upgrade` 适用于 Git 来源。
 
 ```powershell
-codex plugin remove astra-tune@astra-tune
-codex plugin add astra-tune@astra-tune
+codex plugin remove codex-arbiter@codex-arbiter
+codex plugin add codex-arbiter@codex-arbiter
 ```
 
-**批准两个 hook。** 在 Codex CLI 中输入 `/hooks`，找到来源为 `astra-tune@astra-tune` 的 `SessionStart` 和 `Stop`，分别审阅并信任，然后新开会话。更新后如果出现 `plugin contents changed; hook approval required`，就重新审阅当前版本并批准。Codex 执行时还会核对插件目录的内容哈希；单个 `rules.py` 哈希相同，不能替代这项检查。不要手工修改已安装的缓存目录；开发时在源码目录改，再用安装器更新。[Codex 官方 hook 使用说明](https://learn.chatgpt.com/docs/hooks)
+**批准两个 hook。** 在 Codex CLI 中输入 `/hooks`，找到来源为 `codex-arbiter@codex-arbiter` 的 `SessionStart` 和 `Stop`，分别审阅并信任，然后新开会话。更新后如果出现 `plugin contents changed; hook approval required`，就重新审阅当前版本并批准。Codex 执行时还会核对插件目录的内容哈希；单个 `rules.py` 哈希相同，不能替代这项检查。不要手工修改已安装的缓存目录；开发时在源码目录改，再用安装器更新。[Codex 官方 hook 使用说明](https://learn.chatgpt.com/docs/hooks)
 
 ## 怎么验证、怎么看结果
 
 1. 新开普通桌面聊天，让 Codex 用原生文件工具创建一个**由它自己命名**的三行日志。要求它写完先不读，首次回复只给完整路径并询问行数；若被打回，再自己读取并报出行数。你只给目录，让它选一个没用过的文件名。
 2. 看同一轮的顺序：先写文件并提问，收到打回提示，随后读文件、回答行数。这个顺序能区分“插件打回”与“Codex 一开始就主动数了行”。
-3. 本机可在 `%USERPROFILE%\.codex\plugins\data\astra-tune-astra-tune\state-<会话ID>.json` 查看该会话的 `counts`。没有新增计数时，仅凭 state 无法区分“hook 没运行”和“运行后放行”。开发者实时监听 Codex app-server 的 `hook/started` 和 `hook/completed` 时，前者表示开始调度，后者的 `blocked`、`completed` 或 `failed` 才是处理结果。
+3. 本机可在 `%USERPROFILE%\.codex\plugins\data\codex-arbiter-codex-arbiter\state-<会话ID>.json` 查看该会话的 `counts`。没有新增计数时，仅凭 state 无法区分“hook 没运行”和“运行后放行”。开发者实时监听 Codex app-server 的 `hook/started` 和 `hook/completed` 时，前者表示开始调度，后者的 `blocked`、`completed` 或 `failed` 才是处理结果。
 
 要只测规则本身，可以在源码根目录运行 `python -B tools\selftest.py`。安装、批准和桌面会话里是否实际打回，需要用上面的真实会话验证。更多测试用例见 [复测指南](evals/probes.md)。
 
 ### 按需调整
 
-这些环境变量在**启动 Codex 的进程**里生效。比如从 PowerShell 启动 Codex 时，可以先执行 `$env:ASTRATUNE_CHECKS = "handback,own-work"` 再运行 `codex`，这次启动就只做这两项检查。设为 `none` 可暂停全部 Stop 检查；清除该变量后重新启动会恢复默认的三项。设置 `ASTRATUNE_DEBUG=1` 可在插件数据目录的 `astra-tune.log` 查看命中或异常记录。
+这些环境变量在**启动 Codex 的进程**里生效。比如从 PowerShell 启动 Codex 时，可以先执行 `$env:CODEX_ARBITER_CHECKS = "handback,own-work"` 再运行 `codex`，这次启动就只做这两项检查。设为 `none` 可暂停全部 Stop 检查；清除该变量后重新启动会恢复默认的三项。设置 `CODEX_ARBITER_DEBUG=1` 可在插件数据目录的 `codex-arbiter.log` 查看命中或异常记录。
 
-仓库还附带可选的 [模型参数示例](profiles/astra-tune.config.toml) 和 [AGENTS.md 规则片段](agents-md/AGENTS.snippet.md)。安装插件只会加载清单声明的技能和 hook；这两份附加材料由你自行选用。
+旧版的 `ASTRATUNE_CHECKS`、`ASTRATUNE_DEBUG`、`ASTRATUNE_DATA` 仍可读取；同时设置新旧变量时，优先使用 `CODEX_ARBITER_*` 对应项。
+
+仓库还附带可选的 [模型参数示例](profiles/codex-arbiter.config.toml) 和 [AGENTS.md 规则片段](agents-md/AGENTS.snippet.md)。安装插件只会加载清单声明的技能和 hook；这两份附加材料由你自行选用。
 
 ---
 
@@ -115,7 +119,7 @@ answers, as summarised in [tryhard's evidence page](https://github.com/AbhishekB
 
 ### Layer 1 - profile (no prompt text)
 
-[`profiles/astra-tune.config.toml`](profiles/astra-tune.config.toml)
+[`profiles/codex-arbiter.config.toml`](profiles/codex-arbiter.config.toml)
 
 ```toml
 model_reasoning_effort = "xhigh"
@@ -179,7 +183,7 @@ Guard details that matter:
 
 ```
 .codex-plugin/plugin.json      manifest (skills: ./skills/, hooks: ./hooks/codex.json)
-profiles/astra-tune.config.toml layer 1
+profiles/codex-arbiter.config.toml layer 1
 skills/                        layer 2
 agents-md/AGENTS.snippet.md    layer 2, always-on
 hooks/codex.json               active hook declarations
@@ -218,17 +222,17 @@ python tools\measure.py --file answer.txt
 python tools\measure.py --transcript "$env:CODEX_HOME\sessions"
 ```
 
-To log detector hits and exceptions, set `ASTRATUNE_DEBUG=1` and it appends each
-firing to `<PLUGIN_DATA>/astra-tune.log`.
+To log detector hits and exceptions, set `CODEX_ARBITER_DEBUG=1` and it appends each
+firing to `<PLUGIN_DATA>/codex-arbiter.log`.
 
 ## Knobs
 
 | Variable | Effect |
 | --- | --- |
-| `ASTRATUNE_CHECKS=handback,own-work` | Run only these checks. `caveat-wall` is the most opinionated one; drop it first |
-| `ASTRATUNE_CHECKS=none` | Disable the Stop hook without untrusting it |
-| `ASTRATUNE_DEBUG=1` | Append decisions to the plugin data directory |
-| `ASTRATUNE_DATA=<dir>` | Fallback state directory when neither PLUGIN_DATA nor PLUGIN_ROOT_DATA is set |
+| `CODEX_ARBITER_CHECKS=handback,own-work` | Run only these checks. `caveat-wall` is the most opinionated one; drop it first |
+| `CODEX_ARBITER_CHECKS=none` | Disable the Stop hook without untrusting it |
+| `CODEX_ARBITER_DEBUG=1` | Append decisions to the plugin data directory |
+| `CODEX_ARBITER_DATA=<dir>` | Fallback state directory when neither PLUGIN_DATA nor PLUGIN_ROOT_DATA is set |
 
 ## What the metrics should show
 

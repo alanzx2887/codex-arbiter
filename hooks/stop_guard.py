@@ -1,5 +1,5 @@
 #!/usr/bin/env python
-"""Stop hook for astra-tune.
+"""Stop hook for codex-arbiter.
 
 Runs when Codex is about to end a turn. It can send the model back exactly once
 per turn (Codex sets stop_hook_active on the continuation), and it turns itself
@@ -11,8 +11,8 @@ turn to end, and never exit non-zero. A hook that crashes must not be able to
 hold a session open.
 
 Environment:
-  ASTRATUNE_CHECKS   comma list of handback, own-work, caveat-wall (default all)
-  ASTRATUNE_DEBUG=1  append a decision log under the plugin data directory
+  CODEX_ARBITER_CHECKS   comma list of handback, own-work, caveat-wall (default all)
+  CODEX_ARBITER_DEBUG=1  append a decision log under the plugin data directory
 """
 
 from __future__ import annotations
@@ -52,7 +52,7 @@ REASONS = {
 
 
 def enabled_checks():
-    raw = os.environ.get("ASTRATUNE_CHECKS")
+    raw = os.environ.get("CODEX_ARBITER_CHECKS", os.environ.get("ASTRATUNE_CHECKS"))
     if raw is None or not raw.strip():
         raw = DEFAULT_CHECKS
     raw = raw.strip().lower()
@@ -64,11 +64,11 @@ def enabled_checks():
 
 
 def debug(message):
-    if os.environ.get("ASTRATUNE_DEBUG") not in ("1", "true", "yes"):
+    if os.environ.get("CODEX_ARBITER_DEBUG", os.environ.get("ASTRATUNE_DEBUG")) not in ("1", "true", "yes"):
         return
     try:
         os.makedirs(rules.data_dir(), exist_ok=True)
-        path = os.path.join(rules.data_dir(), "astra-tune.log")
+        path = os.path.join(rules.data_dir(), "codex-arbiter.log")
         with open(path, "a", encoding="utf-8") as handle:
             handle.write("%s %s\n" % (time.strftime("%Y-%m-%dT%H:%M:%S"), message))
     except OSError:

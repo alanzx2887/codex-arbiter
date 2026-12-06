@@ -9,7 +9,7 @@
             "command": "python3 -B \"$PLUGIN_ROOT/hooks/session_anchor.py\"",
             "commandWindows": "python -B -c \"import os, runpy; runpy.run_path(os.path.join(os.environ['PLUGIN_ROOT'], 'hooks', 'session_anchor.py'), run_name='__main__')\"",
             "timeout": 15,
-            "statusMessage": "astra-tune: anchoring context"
+            "statusMessage": "codex-arbiter: anchoring context"
           }
         ]
       }
@@ -22,7 +22,7 @@
             "command": "python3 -B \"$PLUGIN_ROOT/hooks/stop_guard.py\"",
             "commandWindows": "python -B -c \"import os, runpy; runpy.run_path(os.path.join(os.environ['PLUGIN_ROOT'], 'hooks', 'stop_guard.py'), run_name='__main__')\"",
             "timeout": 30,
-            "statusMessage": "astra-tune: checking the turn ending"
+            "statusMessage": "codex-arbiter: checking the turn ending"
           }
         ]
       }

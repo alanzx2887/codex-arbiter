@@ -1,4 +1,4 @@
-"""Shared text rules for the astra-tune hooks.
+"""Shared text rules for the codex-arbiter hooks.
 
 Pure functions and small filesystem helpers. Every detector returns a short
 human-readable evidence string when it fires, and None when it does not, so the
@@ -267,11 +267,11 @@ def user_haystack(transcript_path):
 
 
 def data_dir():
-    for key in ("PLUGIN_DATA", "PLUGIN_ROOT_DATA", "ASTRATUNE_DATA"):
+    for key in ("PLUGIN_DATA", "PLUGIN_ROOT_DATA", "CODEX_ARBITER_DATA", "ASTRATUNE_DATA"):
         value = os.environ.get(key)
         if value:
             return value
-    return os.path.join(tempfile.gettempdir(), "astra-tune-data")
+    return os.path.join(tempfile.gettempdir(), "codex-arbiter-data")
 
 
 def _state_path(session_id):

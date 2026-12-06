@@ -1,7 +1,7 @@
 {
-  "name": "astra-tune",
+  "name": "codex-arbiter",
   "version": "0.1.0",
-  "description": "收尾（Follow Through）是一个用于 Codex 的本地插件，提醒它完成已授权的工作、自己检查产物，并清楚地汇报结果。",
+  "description": "Codex Arbiter 帮助 Astra 主动完成已授权的工作、核对产物，并在汇报中减少重复的保留意见。",
   "author": {
     "name": "local"
   },
@@ -19,9 +19,9 @@
   "skills": "./skills/",
   "hooks": "./hooks/codex.json",
   "interface": {
-    "displayName": "收尾 · Follow Through",
-    "shortDescription": "让 Codex 把工作做完，自己查文件，说清结果。",
-    "longDescription": "收尾提供三份工作习惯说明，以及 SessionStart 和 Stop 两个 hook。Codex 准备结束回复时，Stop 会检查它是否把能继续做的事交还给用户、询问自己可以查到的事实，或让过多保留意见淹没结果。命中规则时，Codex 会在同一轮继续处理。",
+    "displayName": "Codex Arbiter",
+    "shortDescription": "让 Astra 主动完成任务，先说结果，减少重复的保留意见。",
+    "longDescription": "Codex Arbiter 提供三份工作习惯说明，以及 SessionStart 和 Stop 两个 hook。Codex 准备结束回复时，Stop 会检查它是否把能继续做的事交还给用户、询问自己可以查到的事实，或让过多保留意见淹没结果。命中规则时，Codex 会在同一轮继续处理。",
     "developerName": "local",
     "category": "Coding",
     "capabilities": [

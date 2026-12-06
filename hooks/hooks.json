@@ -8,7 +8,7 @@
           "command": "python3 \"$PLUGIN_ROOT/hooks/session_anchor.py\"",
           "commandWindows": "python \"%PLUGIN_ROOT%\\hooks\\session_anchor.py\"",
           "timeout": 15,
-          "statusMessage": "astra-tune: anchoring context"
+          "statusMessage": "codex-arbiter: anchoring context"
         }
       ]
     }
@@ -21,7 +21,7 @@
           "command": "python3 \"$PLUGIN_ROOT/hooks/stop_guard.py\"",
           "commandWindows": "python \"%PLUGIN_ROOT%\\hooks\\stop_guard.py\"",
           "timeout": 30,
-          "statusMessage": "astra-tune: checking the turn ending"
+          "statusMessage": "codex-arbiter: checking the turn ending"
         }
       ]
     }

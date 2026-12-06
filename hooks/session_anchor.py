@@ -1,5 +1,5 @@
 #!/usr/bin/env python
-"""SessionStart hook for astra-tune.
+"""SessionStart hook for codex-arbiter.
 
 Two jobs, both cheap:
 

@@ -1,5 +1,5 @@
 # Local runtime state written by the hooks when PLUGIN_DATA is not set.
-.astra-tune-data/
+.codex-arbiter-data/
 
 # Nothing here is built, so only the obvious noise.
 __pycache__/

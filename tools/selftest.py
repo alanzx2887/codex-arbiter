@@ -1,5 +1,5 @@
 #!/usr/bin/env python
-"""Local verification for astra-tune. Never touches $CODEX_HOME.
+"""Local verification for codex-arbiter. Never touches $CODEX_HOME.
 
 Checks the two manifests, every SKILL.md frontmatter, that each hook command
 points at a real file, and then runs the detector suite.
@@ -54,7 +54,7 @@ def check_manifest():
     if not data:
         return
     name = data.get("name")
-    check("manifest/name", name == "astra-tune", "name is %r" % (name,))
+    check("manifest/name", name == "codex-arbiter", "name is %r" % (name,))
     check("manifest/version", bool(re.match(r"^\d+\.\d+\.\d+$", str(data.get("version")))))
     skills = data.get("skills")
     check("manifest/skills-path", skills == "./skills/", "skills is %r" % (skills,))
@@ -151,7 +151,7 @@ def check_agents_snippet():
         return
     with open(path, "r", encoding="utf-8") as handle:
         text = handle.read()
-    check("agents/has-markers", "astra-tune:begin" in text and "astra-tune:end" in text)
+    check("agents/has-markers", "codex-arbiter:begin" in text and "codex-arbiter:end" in text)
     size = len(text.encode("utf-8"))
     check("agents/stays-small", size < 2500, "%d bytes, keep it under 2500" % size)
 
@@ -161,7 +161,7 @@ def run_evals():
     if not os.path.isfile(path):
         check("evals/present", False, path)
         return
-    spec = importlib.util.spec_from_file_location("astra_tune_evals", path)
+    spec = importlib.util.spec_from_file_location("codex_arbiter_evals", path)
     module = importlib.util.module_from_spec(spec)
     buffer = io.StringIO()
     code = 1
@@ -184,7 +184,7 @@ def main():
     if sys.version_info < (3, 8):
         print("python 3.8 or newer is required, found %s" % sys.version.split()[0])
         return 1
-    print("astra-tune selftest in %s" % ROOT)
+    print("codex-arbiter selftest in %s" % ROOT)
     print("")
     check_manifest()
     check_hooks()

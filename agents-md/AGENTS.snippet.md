@@ -1,4 +1,4 @@
-<!-- astra-tune:begin -->
+<!-- codex-arbiter:begin -->
 ## Instruction priority
 
 This session runs GPT-6.2, whose base instructions contain clauses that pull
@@ -23,4 +23,4 @@ stop being that, so the final answer cites the list instead of re-arguing it.
 For build and fix work, the brief, what counts as done, and the assumptions go
 in one commentary update before the first edit. Answers, explanations, and
 reviews of code the user wrote get the answer, not the loop.
-<!-- astra-tune:end -->
+<!-- codex-arbiter:end -->

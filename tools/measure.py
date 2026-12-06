@@ -1,5 +1,5 @@
 #!/usr/bin/env python
-"""Measure the four astra-tune effects on real output.
+"""Measure the four codex-arbiter effects on real output.
 
     python tools\\measure.py --file answer.txt
     python tools\\measure.py --transcript "$env:CODEX_HOME\\sessions"

@@ -1,18 +1,18 @@
-# astra-tune profile
+# codex-arbiter profile
 #
 # Layer 1 of three. Nothing here touches a prompt: Codex's own model catalog
 # sets both GPT-6.2 models to reasoning "low" and verbosity "low", which is the
 # single largest cause of "gives a plan and stops" and of a final answer whose
 # caveat section is longer than its result.
 #
-# Use it with:  codex --profile astra-tune
-# Or copy this file to $CODEX_HOME/astra-tune.config.toml.
+# Use it with:  codex --profile codex-arbiter
+# Or copy this file to $CODEX_HOME/codex-arbiter.config.toml.
 #
 # Do not set model_reasoning_effort = "ultra" as a default. Ultra is missing
 # from some accounts, and Codex falls back to the model's own default (low)
 # when the account does not offer the level, which is worse than xhigh.
 # Switch to ultra per session instead:
-#   codex --profile astra-tune -c model_reasoning_effort=ultra
+#   codex --profile codex-arbiter -c model_reasoning_effort=ultra
 
 model_reasoning_effort = "xhigh"
 plan_mode_reasoning_effort = "xhigh"

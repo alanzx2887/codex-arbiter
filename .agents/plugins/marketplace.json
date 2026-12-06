@@ -1,11 +1,11 @@
 {
-  "name": "astra-tune",
+  "name": "codex-arbiter",
   "interface": {
-    "displayName": "自建 Codex 插件"
+    "displayName": "Codex Arbiter"
   },
   "plugins": [
     {
-      "name": "astra-tune",
+      "name": "codex-arbiter",
       "policy": {
         "installation": "AVAILABLE",
         "authentication": "ON_INSTALL"
